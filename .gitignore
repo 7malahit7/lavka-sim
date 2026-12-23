@@ -6,3 +6,4 @@ playwright-report/
 *.log
 *.local
 .DS_Store
+portable/
