@@ -70,3 +70,51 @@ test("Телефон, все разделы", async ({ page }) => {
     ).toBeLessThanOrEqual(375);
   }
 });
+test("Итоги видны целиком, у владельца только текст, вывод доступен один раз", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("canvas").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const take = page.getByRole("button", {
+    name: "Забрать прибыль",
+    exact: true,
+  });
+  for (const [width, height] of [
+    [2133, 1020],
+    [1920, 930],
+    [1707, 850],
+    [1536, 754],
+    [1366, 680],
+    [1280, 640],
+    [1024, 700],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(take).toBeInViewport({ ratio: 1 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight),
+    ).toBeLessThanOrEqual(height);
+  }
+  await expect(page.getByRole("button", { name: /У владельца/ })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Продать Молоко" }).click();
+  await take.click();
+  const field = page.getByLabel("Сумма вывода");
+  for (const n of ["0", "36", "-1", "3.5"]) {
+    await field.fill(n);
+    await expect(page.locator("dialog .gold")).toBeDisabled();
+  }
+  await field.fill("15");
+  await page.getByRole("button", { name: "Забрать 15 ₽" }).click();
+  await expect(page.locator(".owner")).toContainText("15 ₽");
+  await take.click();
+  await expect(field).toHaveValue("20");
+  await page.getByRole("button", { name: "Забрать 20 ₽" }).click();
+  await take.click();
+  await expect(field).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await page.locator("nav").getByText("Финансы").click();
+  await expect(page.getByText("У владельца · 35 ₽")).toBeVisible();
+  await expect(take).toHaveCount(0);
+});

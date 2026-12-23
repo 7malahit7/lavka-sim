@@ -112,3 +112,62 @@ test("Изменение цены влияет на будущий спрос", 
     b.shops[0].items[0].forecast,
   );
 });
+test("Частичный вывод, неверные суммы и повторное снятие", () => {
+  const g = fresh(),
+    s = g.shops[0];
+  expect(withdraw(g, 0, 1)).toBeUndefined();
+  sell(g, 0, 0);
+  withdraw(g, 0, 12);
+  expect(limit(s)).toBe(23);
+  const before = structuredClone(g);
+  for (const n of [24, 35, 0, -2, 1.5, Infinity, NaN])
+    expect(withdraw(g, 0, n)).toBeUndefined();
+  expect(g).toEqual(before);
+  withdraw(g, 0, 23);
+  expect(limit(s)).toBe(0);
+  expect(s.owner).toBe(35);
+  expect(stats(g.log).profit).toBe(35);
+  expect(audit(g).errors).toEqual([]);
+});
+test("Денег в кассе меньше, чем заработано", () => {
+  const g = fresh(),
+    s = g.shops[0];
+  sell(g, 0, 0);
+  buy(g, 0, 1, 301);
+  expect(s.cash).toBe(20);
+  expect(limit(s)).toBe(20);
+  expect(withdraw(g, 0, 21)).toBeUndefined();
+  withdraw(g, 0, 20);
+  expect(limit(s)).toBe(0);
+  sell(g, 0, 1);
+  expect(limit(s)).toBe(41);
+  expect(audit(g).errors).toEqual([]);
+});
+test("Расширение уменьшает доступную прибыль, предыдущий вывод сохраняется", () => {
+  const g = fresh();
+  sell(g, 0, 0);
+  withdraw(g, 0, 10);
+  upgrade(g);
+  expect(limit(g.shops[0])).toBe(0);
+  expect(g.shops[0].owner).toBe(10);
+  expect(audit(g).errors).toEqual([]);
+});
+test("Вывод относится только к выбранной точке", () => {
+  const g = demo(),
+    before = structuredClone(g.shops[0]);
+  expect(withdraw(g, 1, 100)?.shop).toBe(1);
+  expect(g.shops[0]).toEqual(before);
+  expect(g.shops[1].owner).toBe(100);
+  expect(audit(g).errors).toEqual([]);
+});
+test("Сверка находит превышение лимита даже при совпадении кассы и журнала", () => {
+  const g = fresh(),
+    s = g.shops[0];
+  sell(g, 0, 0);
+  const entry = withdraw(g, 0, 35)!;
+  entry.sum--;
+  entry.balance--;
+  s.cash--;
+  s.owner++;
+  expect(audit(g).errors).toContain("Лимит вывода");
+});

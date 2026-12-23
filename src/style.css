@@ -190,18 +190,17 @@ aside button:hover:not(.selected) {
   border-top: 1px solid var(--stroke);
   padding-top: 18px;
 }
-.asideFoot button {
-  font-size: 14px;
-  padding: 10px 12px;
+.owner {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
-}
-.asideFoot button:first-child {
-  background: #fff2cd;
-  color: #774d0f;
-  margin-bottom: 13px;
   gap: 7px;
+  padding: 0 10px;
+  font-size: 14px;
+  color: var(--muted);
 }
 .asideFoot b {
+  color: var(--pine);
   width: 100%;
   font-size: 20px;
   padding-left: 27px;
@@ -877,4 +876,181 @@ aside .goal {
 .badge.switch {
   left: auto;
   right: 14px;
+}
+/* Reserve the summary before distributing the remaining height to the scene. */
+@media (min-width: 801px) {
+  .dashboard {
+    display: grid;
+    height: calc(100dvh - 76px);
+    grid-template-rows: auto auto minmax(246px, 1fr) auto;
+    gap: clamp(10px, 1.65vh, 20px);
+    padding-block: clamp(12px, 2vh, 24px);
+  }
+  .dashboard .stage {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .dashboard .counter,
+  .dashboard .world {
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .dashboard .wares {
+    min-height: 0;
+    max-height: none;
+  }
+  .dashboard canvas {
+    object-position: 50% 25%;
+  }
+  .dashboard .lower section {
+    padding-block: clamp(11px, 1.6vh, 20px);
+  }
+  .dashboard .lower .line {
+    padding-block: clamp(4px, calc(2vh - 12px), 12px);
+  }
+  .dashboard .counter .ware {
+    padding-block: clamp(4px, calc(2.5vh - 13px), 14px);
+  }
+  .dashboard .counter > .row {
+    margin: 0;
+  }
+  .dashboard .lower section:last-child {
+    display: flex;
+    flex-direction: column;
+  }
+  .dashboard .lower section:last-child .wide {
+    margin-top: auto;
+  }
+}
+@media (min-width: 801px) and (max-height: 965px) {
+  .dashboard .metrics button {
+    padding-block: 9px;
+  }
+  .dashboard .counter {
+    padding-block: 12px;
+    gap: 3px;
+  }
+  .dashboard .counter .wide {
+    padding-block: 7px;
+    margin-top: 4px;
+  }
+  .dashboard .lower section > .row {
+    margin-bottom: 4px;
+  }
+  .dashboard .lower .wide {
+    padding-block: 8px;
+  }
+  .dashboard .lower section:last-child .line:last-of-type {
+    margin-bottom: 7px;
+  }
+  .dashboard .lower section:first-child .line:last-child {
+    display: none;
+  }
+  .dashboard .title h1 {
+    font-size: 26px;
+  }
+  aside {
+    padding-block: 17px;
+    gap: 20px;
+  }
+  aside nav button {
+    padding-block: 9px;
+  }
+  .asideFoot small {
+    padding-top: 10px;
+  }
+}
+@media (min-width: 801px) and (max-height: 760px) {
+  header {
+    height: 60px;
+  }
+  .body {
+    min-height: calc(100dvh - 60px);
+  }
+  .dashboard {
+    height: calc(100dvh - 60px);
+    gap: 8px;
+    padding-block: 8px;
+  }
+  .dashboard .metrics button {
+    padding-block: 5px;
+  }
+  .dashboard .metrics strong {
+    font-size: 19px;
+  }
+  .dashboard .lower section {
+    padding-block: 8px;
+  }
+  .dashboard .lower .line {
+    padding-block: 3px;
+  }
+  .dashboard .lower .wide {
+    padding-block: 6px;
+  }
+  .dashboard .counter .ware {
+    padding: 3px 0;
+  }
+  .dashboard .ware em {
+    height: 34px;
+  }
+  .dashboard .ware .bare div {
+    line-height: 1.2;
+  }
+  .dashboard .sell,
+  .dashboard .order {
+    padding-block: 7px;
+  }
+  .dashboard .worldFoot {
+    bottom: 10px;
+  }
+  .dashboard .badge {
+    top: 10px;
+  }
+  aside {
+    gap: 10px;
+    padding-block: 12px;
+  }
+  aside .goal {
+    padding: 9px;
+  }
+}
+
+@media (min-width: 801px) {
+  .dashboard .wares {
+    container-type: size;
+  }
+  @container (max-height:245px) {
+    .dashboard .counter .ware {
+      height: max(40px, 25%);
+      padding-block: 0;
+    }
+    .dashboard .ware em {
+      height: 34px;
+    }
+    .dashboard .ware .bare div {
+      line-height: 1.15;
+    }
+    .dashboard .sell,
+    .dashboard .order {
+      padding-block: 6px;
+    }
+  }
+}
+@media (min-width: 801px) and (max-height: 670px) {
+  .dashboard .counter {
+    padding-block: 7px;
+    gap: 1px;
+  }
+  .dashboard .wares {
+    margin: 0;
+  }
+  .dashboard h2 {
+    font-size: 17px;
+  }
+  .dashboard .counter .wide {
+    margin-top: 2px;
+    padding-block: 5px;
+  }
+  aside nav button {
+    padding-block: 7px;
+  }
 }

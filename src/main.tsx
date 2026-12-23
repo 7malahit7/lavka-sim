@@ -57,6 +57,7 @@ import {
   buy,
   withdraw,
   limit,
+  profit,
   reset,
   setup,
   upgrade,
@@ -122,7 +123,7 @@ const tour = [
   [
     2,
     "Разберите результат",
-    "Выберите период. Выручка и прибыль считаются из журнала. Через карточку «У владельца» можно забрать заработанное.",
+    "Выберите период. Выручка и прибыль считаются из журнала. Вывести накопленную прибыль можно в «Моей лавке» под итогами дня.",
   ],
   [
     6,
@@ -415,16 +416,16 @@ function App({ initial }: { initial: Game }) {
             </button>
           )}
           <div className="asideFoot">
-            <button onClick={money}>
+            <div className="owner">
               <Coins />У владельца <b>{rub(s.owner)}</b>
-            </button>
+            </div>
             <small>
               <CloudCheck />
               {message}
             </small>
           </div>
         </aside>
-        <main>
+        <main className={page === 0 && step < 0 ? "dashboard" : undefined}>
           <div className="row title">
             <h1>{pages[page]}</h1>
             {g.shops.length > 1 ? (
@@ -748,9 +749,7 @@ function App({ initial }: { initial: Game }) {
                 <Finance g={g} i={i} />
                 <section className="row">
                   <h2>У владельца · {rub(s.owner)}</h2>
-                  <button className="gold" onClick={money}>
-                    Забрать прибыль
-                  </button>
+                  <span>Выведено из точки «{names[i]}» за всё время</span>
                 </section>
               </>
             )}
@@ -942,22 +941,53 @@ function App({ initial }: { initial: Game }) {
           )}
           {modal === "Забрать прибыль" && (
             <>
+              <p>«{names[i]}» · За всё время</p>
+              <div className="line">
+                Прибыль <b>{rub(profit(s))}</b>
+              </div>
+              <div className="line">
+                Уже выведено <b>{rub(s.owner)}</b>
+              </div>
+              <div className="line">
+                В кассе <b>{rub(s.cash)}</b>
+              </div>
+              <div className="line">
+                Доступно <b>{rub(limit(s))}</b>
+              </div>
               <p>
-                Из прибыли этой точки доступно {rub(limit(s))}. Вывод уменьшает
-                оборотные средства.
+                {!limit(s)
+                  ? s.cash === 0
+                    ? "В кассе нет денег. Сначала продайте товар."
+                    : "Пока нет невыведенной прибыли. Учитываются и расходы на развитие."
+                  : "Вывод уменьшает кассу, прибыль не меняется."}
               </p>
               <input
                 aria-label="Сумма вывода"
+                min={1}
+                max={limit(s)}
+                step={1}
+                disabled={!limit(s)}
+                placeholder="Сумма в рублях"
                 type="number"
                 value={amount || ""}
                 onChange={(e) => N(+e.target.value)}
               />
               <button
                 className="wide gold"
-                disabled={!amount || amount < 0 || amount > limit(s)}
+                disabled={
+                  !Number.isSafeInteger(amount) ||
+                  amount < 1 ||
+                  amount > limit(s)
+                }
                 onClick={() => action(withdraw(g, i, amount))}
               >
-                Забрать {rub(amount)}
+                {amount >= 1 &&
+                amount <= limit(s) &&
+                Number.isSafeInteger(amount)
+                  ? "Забрать " + rub(amount)
+                  : limit(s)
+                    ? "Введите от 1 до " + rub(limit(s)) + " без копеек"
+                    : "Нет доступной прибыли"}
               </button>
             </>
           )}

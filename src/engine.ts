@@ -389,6 +389,7 @@ export function stats(log: Entry[]) {
 export function audit(g: Game) {
   const errors = new Set<string>();
   let transfers = 0;
+  const retained = g.shops.map(() => 0);
   const cash = g.shops.map(() => 0),
     stock = g.shops.map(() => goods.map(() => 0)),
     prices = g.shops.map(() => goods.map((p) => p.price));
@@ -396,6 +397,17 @@ export function audit(g: Game) {
     const i = e.shop,
       k = e.item;
     if (e.id !== j + 1) errors.add("Нумерация");
+    if (e.type === "Продажа") retained[i] += e.sum - goods[k].cost;
+    if (e.type === "Развитие") retained[i] += e.sum;
+    if (e.type === "Вывод") {
+      if (
+        !Number.isSafeInteger(e.sum) ||
+        e.sum >= 0 ||
+        -e.sum > Math.min(cash[i], retained[i])
+      )
+        errors.add("Лимит вывода");
+      retained[i] += e.sum;
+    }
     cash[i] += e.sum;
     if (e.type === "Перевод") transfers += e.sum;
     if (e.type === "Цена") prices[i][k] = e.price;
