@@ -1,0 +1,36 @@
+{
+  "name": "lavka",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "vitest run tests/engine.test.ts",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "e2e": "playwright test"
+  },
+  "keywords": [],
+  "author": "7malahit7",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
+    "dexie": "^4.4.7",
+    "lucide-react": "^1.96.0",
+    "pixi.js": "^8.24.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
+  }
+}
