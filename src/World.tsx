@@ -2,7 +2,7 @@ import {useEffect,useRef} from 'react'
 import {Ticker} from 'pixi.js'
 
 // Orthographic blocks. The two ground axes project at opposite slopes.
-function build(c:CanvasRenderingContext2D,level:number,shop:number){
+function build(c:CanvasRenderingContext2D,level:number,shop:number,inside:boolean){
  let seed=371+shop
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
  const point=(a:number,b:number,z=0)=>[450+a-b,228+(a+b)*.46-z]
@@ -71,6 +71,23 @@ function build(c:CanvasRenderingContext2D,level:number,shop:number){
  const red=shop?'#4288ce':'#ea5437',dark=shop?'#27558c':'#ae3727',light=shop?'#7bc2ef':'#ff8960'
  tile(-w+18,-d-21,2*w+12,2*d+28,'#50332138')
  block(-w,-d,2*w,2*d,0,10,'#d8af80','#b98861','#956444')
+ if(inside){
+ // Cutaway view. Keep both rear walls and make the aisles visible.
+ block(-w,-d,2*w,6,10,h-10,'#fff4ca','#ffd898','#df9756')
+ block(-w,-d,6,2*d,10,h-10,'#fff4ca','#ffd898','#df9756')
+ for(let a=-w+8;a<w-9;a+=17)for(let b=-d+7;b<d-9;b+=17)tile(a,b,17,17,Math.round((a+b+w+d-15)/17)%2?'#f4d5a9':'#fff0cd',10)
+ function rack(a:number,b:number,width:number,count:number){
+ block(a,b,width,4,10,25*count,'#946445','#875539','#694129')
+ for(let j=0;j<count;j++){
+ block(a,b+4,width,14,10+j*25,4,'#ffcf87','#d68648','#a96432')
+ for(let x=3;x<width-6;x+=10)block(a+x,b+8,7,8,14+j*25,9+rnd()*9,'#fff9c9',['#fa6945','#56b296','#86bceb','#ffc242'][Math.floor(x/30+j)%4],'#965c47')
+ }}
+ rack(-w+10,-d+6,2*w-18,3)
+ rack(-w+16,-5,w-18,2)
+ rack(32,-5,w-40,2)
+ block(w-53,d-22,52,18,10,24,'#fb9660','#ce5337','#9c4433')
+ block(w-35,d-18,18,12,34,11,'#f5f1dc','#4f5b5c','#687d85')
+ }else{
  block(-w,-d,2*w,2*d,10,h-10,'#f7d395','#ffdf9e','#ecae69')
  for(let j=0;j<3;j++){
  const b=-d+9+j*(2*d-14)/3,span=(2*d-14)/3-6
@@ -110,6 +127,7 @@ function build(c:CanvasRenderingContext2D,level:number,shop:number){
  block(-63,d-15,126,8,h+12,37,'#fff2bb','#fff9df','#d59b59')
  const [x,y]=point(-60,d-6,h+21)
  c.save();c.transform(1,.46,0,1,x,y);c.font='1000 25px "Nunito Variable",sans-serif';c.fillStyle='#13513f';c.fillText('ЛАВКА',10,0,105);c.restore()
+ }
  for(let n=0;n<3;n++){
  const a=-w-8+n*25,b=d+22
  block(a,b,23,19,0,16,'#b27641','#ce8d51','#8c5d33')
@@ -120,14 +138,14 @@ function build(c:CanvasRenderingContext2D,level:number,shop:number){
  for(let i=-20;i<380;i+=55)tree(i,385+rnd()*48,29+rnd()*25)
  return {block,point,oval,d}
 }
-export default function World({level,shop,h,delivery,sale}:{level:number,shop:number,h:number,delivery:number,sale:number}){
+export default function World({level,shop,h,delivery,sale,inside}:{inside:boolean,level:number,shop:number,h:number,delivery:number,sale:number}){
  const ref=useRef<HTMLCanvasElement>(null)
  const event=useRef({delivery,sale,h})
  event.current={delivery,sale,h}
  useEffect(()=>{
  const canvas=ref.current!,c=canvas.getContext('2d')!
  c.setTransform(2,0,0,2,0,0)
- const {block,point,oval,d}=build(c,level,shop)
+ const {block,point,oval,d}=build(c,level,shop,inside)
  const bg=document.createElement('canvas');bg.width=1800;bg.height=1040;bg.getContext('2d')!.drawImage(canvas,0,0)
  const ticker=new Ticker();ticker.maxFPS=30
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -144,7 +162,11 @@ export default function World({level,shop,h,delivery,sale}:{level:number,shop:nu
  if(j%3===1)block(a+7,b,7,7,5,10,'#fff5ca','#ffd46e','#d59532')
  }
  for(let j=0;j<4+level;j++)person((time*(j%2?1:-1)/68+5000+j*111)%440-220,146+(j*37)%62,j)
- person(0,d+15,2)
+ if(inside){
+ person(14,Math.sin(time/1900)*35,3)
+ person(Math.sin(time/1600)*47-15,31,4)
+ person(55,d-37,1)
+ }else person(0,d+15,2)
  const dt=t-event.current.delivery
  if(dt<5000){
  const a=Math.min(47,-215+dt*.24)+Math.max(0,dt-3500)*.45
@@ -159,6 +181,7 @@ export default function World({level,shop,h,delivery,sale}:{level:number,shop:nu
  })
  ticker.start()
  return ()=>ticker.destroy()
- },[level,shop])
+ },[level,shop,inside])
  return <canvas ref={ref} width="1800" height="1040" aria-label="Улица и покупатели у прилавка"/>
 }
+

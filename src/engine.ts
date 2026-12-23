@@ -17,7 +17,7 @@ export const names=['На Парковой','У вокзала']
 export const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
 export const types=['Поставка','Продажа','Отказ','Вывод','Развитие','Перевод','Автозаказ','Нет денег','Цена','Правило','Сброс','Старт'] as const
 type Kind=typeof types[number]
-export type Entry={id:number,day:number,h:number,shop:number,type:Kind,item:number,q:number,sum:number,balance:number,stock:number,note:string}
+export type Entry={id:number,day:number,h:number,shop:number,type:Kind,item:number,q:number,sum:number,balance:number,stock:number,note:string,price:number}
 const SKU= (p:typeof goods[number])=>({price:p.price,stock:0,sold:0,lost:0,forecast:10,previous:10,lastSold:0,lastLost:0,learned:0,enabled:false,min:4,target:20,smart:false})
 type Product=ReturnType<typeof SKU>
 const outlet=()=>({cash:0,owner:0,revenue:0,purchases:0,invested:0,cost:0,missed:0,count:0,items:goods.map(SKU)})
@@ -32,7 +32,7 @@ function record(g:Game,i:number,type:Kind,item=-1,q=0,sum=0,note=''){
  const s=g.shops[i];s.cash+=sum
  const p=s.items[item]
  if(p)p.stock+=q
- const e={id:g.log.length+1,day:g.day,h:g.h,shop:i,type,item,q,sum,balance:s.cash,stock:p?.stock??0,note}
+ const e={id:g.log.length+1,day:g.day,h:g.h,shop:i,type,item,q,sum,balance:s.cash,stock:p?.stock??0,price:p?.price??0,note}
  g.log.push(e)
  return e
 }
@@ -58,9 +58,9 @@ export function withdraw(g:Game,i:number,n:number){
  return record(g,i,'Вывод',-1,0,-n,'Личные деньги')
 }
 export function setup(g:Game,i:number,k:number,price:number,enabled:boolean,min:number,target:number,smart:boolean){
- if(!valid(price)||price<goods[k].cost||!Number.isInteger(min)||min<0||!valid(target)||target<=min||k>=available(g))return
+ if(!valid(price)||price>goods[k].price*3||price<goods[k].cost||!Number.isInteger(min)||min<0||!valid(target)||target<=min||k>=available(g))return
  const p=g.shops[i].items[k]
- if(p.price!==price)record(g,i,'Цена',k,0,0,p.price+' → '+price+' ₽')
+ if(p.price!==price){const old=p.price;p.price=price;record(g,i,'Цена',k,0,0,old+' → '+price+' ₽')}
  Object.assign(p,{price,enabled,min,target,smart})
  return record(g,i,'Правило',k,0,0,!enabled?'Выключено':smart?'По прогнозу':'При ≤ '+min+' до '+target)
 }
@@ -100,7 +100,9 @@ export function tick(g:Game){
  buy(g,i,k,target-p.stock,'Остаток '+p.stock+' ≤ '+threshold(p)+', цель '+target+(p.smart?' по прогнозу':' по правилу'))
  }
  const demand=a.demand*(i?1.25:1)*(g.day%7===0||g.day%7===6?1.35:1)*(a.price/p.price)**2*(1+0.12*g.level)
- const n=Math.floor(demand/12+random(g))
+ // Morning and evening rushes concentrate half of demand in two hours.
+ const share=g.h===0||g.h===9?.25:.05
+ const n=Math.floor(demand*share+random(g))
  for(let j=0;j<n;j++)sell(g,i,k)
  }}
  if(++g.h===12){
@@ -167,10 +169,11 @@ export function audit(g:Game){
  if(e.id!==j+1)errors.add('Нумерация')
  cash[i]+=e.sum
  if(e.type==='Перевод')transfers+=e.sum
- if(e.type==='Цена')prices[i][k]=Number(e.note.split(' → ')[1]?.split(' ')[0])
+ if(e.type==='Цена')prices[i][k]=e.price
  if(e.type==='Продажа'&&(e.q!==-1||e.sum!==prices[i][k]))errors.add('Сумма продажи')
  if(['Автозаказ','Поставка'].includes(e.type)&&(e.q<1||e.sum!==-goods[k].cost*e.q))errors.add('Сумма поставки')
- if(e.type==='Нет денег'&&(e.sum||e.q))errors.add('Отмена заказа')
+ if(!['Продажа','Поставка','Автозаказ'].includes(e.type)&&e.q!==0)errors.add('Количество')
+ if(['Нет денег','Правило','Сброс','Отказ','Цена'].includes(e.type)&&(e.sum||e.q))errors.add('Отмена заказа')
  if(cash[i]!==e.balance||cash[i]<0)errors.add('Баланс')
  if(k>=0){
  stock[i][k]+=e.q
@@ -187,4 +190,6 @@ export function audit(g:Game){
  })
  return {errors:[...errors],difference:g.shops.reduce((a,s,i)=>a+Math.abs(s.cash-cash[i]),0)}
 }
+
+
 
